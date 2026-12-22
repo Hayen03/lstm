@@ -124,7 +124,7 @@ impl Runtime {
         if !valid {
             return Err(Error::InvalidArgument(format!(
                 "Wrong argument count for {name}"
-            )));
+            ).into()));
         }
         if matches!(name, "lctx" | "rctx") {
             let d = match args.first() {
@@ -140,7 +140,7 @@ impl Runtime {
                 .neighborhood(name == "lctx", engine)
                 // The formulas builtin API accepts only formulas::Error; retain
                 // the LSTM diagnostic chain when crossing that boundary.
-                .map_err(|e| Error::InvalidArgument(format!("{e:#}")))?;
+                .map_err(|e| Error::InvalidArgument(format!("{e:#}").into()))?;
             return Ok(t.value(&word, d));
         }
         let mut s = self.live.lock().unwrap();
@@ -173,7 +173,7 @@ impl Runtime {
             "pos", "heading", "gen", "mxgen", "screen", "mark", "marked", "lctx", "rctx", "width", "color",
         ] {
             let runtime = self.clone();
-            env.insert(
+            let _ = env.insert(
                 name,
                 V::Func(Arc::new(Function::Builtin(
                     name.into(),
@@ -181,8 +181,8 @@ impl Runtime {
                 ))),
             );
         }
-        env.insert("hex", ENV_HEX.clone());
-        env.insert("rgb", ENV_RGB.clone());
+        let _ = env.insert("hex", ENV_HEX.clone());
+        let _ = env.insert("rgb", ENV_RGB.clone());
         env
     }
 }

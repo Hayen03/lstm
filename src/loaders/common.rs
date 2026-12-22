@@ -199,7 +199,8 @@ pub(super) fn build(
     for (name, source) in defs {
         let value = argument_value(&source, &mut engine, &Env::new())
             .with_context(|| format!("global {name}"))?;
-        env.insert(name, value);
+        // Can discard the result since we have previously checked that the name is a valid identifier.
+        let _ = env.insert(name, value);
         engine = engine.with_globals(env.clone());
     }
     let iterations = integer_setting(

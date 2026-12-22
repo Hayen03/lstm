@@ -354,7 +354,7 @@ mod tests {
             panic!("formula error was erased")
         };
         assert!(
-            matches!(source.without_context(), formulas::Error::UnknownVariable { name, .. } if name == "missing")
+            matches!(source.without_context(), formulas::Error::UnknownVariable { name, .. } if name.as_ref().cmp("missing") == std::cmp::Ordering::Equal)
         );
         assert!(
             error

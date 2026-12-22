@@ -186,7 +186,7 @@ fn constraints(
     tr: &mut Trace,
     phase: &str,
 ) -> Result<bool> {
-    let env = Env::from_index_map(&t.args);
+    let env = Env::from_index_map(&t.args)?;
     for (k, expr) in &pattern.args {
         let Some(actual) = t.args.get(k) else {
             tr.event(
@@ -314,7 +314,7 @@ fn select(
     tr: &mut Trace,
     phase: &str,
 ) -> Result<Option<usize>> {
-    let env = Env::from_index_map(&token.args);
+    let env = Env::from_index_map(&token.args)?;
     let mut candidates = Vec::new();
     for (index, rule) in rules.iter().enumerate() {
         if rule.core.ch != token.ch {
@@ -423,7 +423,7 @@ fn bindings(
     tr: &mut Trace,
     phase: &str,
 ) -> Result<Env<'static>> {
-    let mut env = Env::from_index_map(&token.args);
+    let mut env = Env::from_index_map(&token.args)?;
     for (name, expr) in &rule.locals {
         let value = argument_value(expr, engine, &env)
             .with_context(|| format!("{}, local {name}", tr.location(phase)))?;
@@ -436,7 +436,7 @@ fn bindings(
             "local_evaluated",
             || json!({"local":name.as_ref(),"formula":expr.to_string(),"value":display(&value)}),
         )?;
-        env.insert(name.clone(), value);
+        env.insert(name.clone(), value)?;
     }
     Ok(env)
 }
