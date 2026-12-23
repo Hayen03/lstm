@@ -10,7 +10,7 @@ use crate::{
     syntax::*,
     trace::Trace,
 };
-use formulas::{Env, EvalKey, EvalValue as V, FormulaEngine, Function};
+use formulas::{Env, Key as EvalKey, Value as V, Engine as FormulaEngine, Function};
 use serde_json::{Value, json};
 use std::collections::VecDeque;
 use std::{
@@ -151,8 +151,8 @@ fn display(v: &V) -> Value {
         V::Int(x) => json!(x),
         V::Float(x) => json!(x),
         V::String(x) => json!(x.as_ref()),
-        V::Array(xs) => Value::Array(xs.iter().map(display).collect()),
-        V::Object(xs) => Value::Object(
+        V::List(xs) => Value::Array(xs.iter().map(display).collect()),
+        V::Dict(xs) => Value::Object(
             xs.iter()
                 .map(|(k, v)| {
                     let key = match &k.0 {
@@ -212,7 +212,7 @@ fn constraints(
             if let Function::User(c) = f.as_ref() {
                 ensure!(
                     c.definition
-                        .parameters
+                        .get_params()
                         .as_ref()
                         .is_some_and(|p| p.len() == 1),
                     Error::InvalidPredicate
@@ -644,7 +644,7 @@ fn eval_splice(
             json!({
                 "formula":expr.to_string(), "value":display(&value),
                 "successor_index":successor,
-                "token_count":match &value { V::Array(a) => a.len(), _ => 1 },
+                "token_count":match &value { V::List(a) => a.len(), _ => 1 },
             })
         })?;
         let convert = |element, value| {
@@ -657,7 +657,7 @@ fn eval_splice(
                 .with_context(|| format!("splice element {element}"))
         };
         match value {
-            V::Array(values) => values
+            V::List(values) => values
                 .iter()
                 .cloned()
                 .enumerate()
@@ -808,7 +808,7 @@ fn draw(
                             tr.event("drawing", "instruction", || {
                                 json!({
                                     "instruction": token.ch,
-                                    "arguments": display(&V::Object(Arc::new(
+                                    "arguments": display(&V::Dict(Arc::new(
                                         token
                                             .args
                                             .clone()

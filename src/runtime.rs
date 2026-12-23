@@ -2,7 +2,7 @@
 //! Context queries read the input word; pose queries read the drawing in progress.
 
 use crate::{context::Tree, dessin::Dessin, syntax::Token};
-use formulas::{Env, Error, EvalValue as V, FormulaEngine, Function, Result};
+use formulas::{Env, Error, Value as V, Engine as FormulaEngine, Function, Result};
 use std::sync::{Arc, LazyLock, Mutex};
 
 #[derive(Default)]
@@ -149,8 +149,8 @@ impl Runtime {
                 s.current.push(args[0].clone());
                 V::Null
             }
-            "marked" => V::Array(s.previous.clone()),
-            "pos" => V::Array(vec![V::Float(s.pos.0), V::Float(s.pos.1)].into()),
+            "marked" => V::List(s.previous.clone()),
+            "pos" => V::List(vec![V::Float(s.pos.0), V::Float(s.pos.1)].into()),
             "heading" => V::Float(s.heading),
             "gen" => V::Int(s.generation),
             "mxgen" => match s.target {
@@ -160,7 +160,7 @@ impl Runtime {
                     "mxgen() is unavailable until recommended_iterations is resolved; use a literal target or a CLI -n override when calling it in globals".into()
                 )),
             },
-            "screen" => V::Array(vec![V::Int(s.size.0.into()), V::Int(s.size.1.into())].into()),
+            "screen" => V::List(vec![V::Int(s.size.0.into()), V::Int(s.size.1.into())].into()),
             "width" => V::Float(s.width),
             "color" => V::Int(s.color.into()),
             _ => unreachable!(),
@@ -168,7 +168,7 @@ impl Runtime {
     }
     /// Adds L-system queries to the formula library's ordinary builtin environment.
     pub fn environment(&self) -> Env<'static> {
-        let mut env = formulas::builtins::GLOBAL_ENV.clone();
+        let mut env = formulas::GLOBAL_ENV.clone();
         for name in [
             "pos", "heading", "gen", "mxgen", "screen", "mark", "marked", "lctx", "rctx", "width", "color",
         ] {
@@ -202,7 +202,7 @@ impl Drop for ContextScope<'_> {
 
 fn env_hex(arguments: &[V], _formulas: &mut FormulaEngine, _env: &Env) -> Result<V> {
     if arguments.len() != 3 {
-        return Err(Error::Arity { function: "hex".into(), expected: formulas::err::ArgumentCount::Exactly(3), actual: arguments.len() });
+        return Err(Error::Arity { function: "hex".into(), expected: formulas::ArgumentCount::Exactly(3), actual: arguments.len() });
     }
     let r = match &arguments[0] {
         V::Int(1) | V::Bool(true) => 0xFFu32,
@@ -241,7 +241,7 @@ fn env_hex(arguments: &[V], _formulas: &mut FormulaEngine, _env: &Env) -> Result
 }
 fn env_rgb(arguments: &[V], _formulas: &mut FormulaEngine, _env: &Env) -> Result<V> {
     if arguments.len() != 1 {
-        return Err(Error::Arity { function: "rgb".into(), expected: formulas::err::ArgumentCount::Exactly(1), actual: arguments.len() });
+        return Err(Error::Arity { function: "rgb".into(), expected: formulas::ArgumentCount::Exactly(1), actual: arguments.len() });
     }
     let i = match &arguments[0] {
         V::Int(i) => {
@@ -256,7 +256,7 @@ fn env_rgb(arguments: &[V], _formulas: &mut FormulaEngine, _env: &Env) -> Result
     let r = ((i >> 16) & 0xFF) as f64 / 255.0;
     let g = ((i >> 8) & 0xFF) as f64 / 255.0;
     let b = (i & 0xFF) as f64 / 255.0;
-    Ok(V::Array(Arc::from(vec![V::Float(r), V::Float(g), V::Float(b)])))
+    Ok(V::List(Arc::from(vec![V::Float(r), V::Float(g), V::Float(b)])))
 }
 static ENV_HEX: LazyLock<V> = LazyLock::new(|| V::Func(Arc::new(formulas::Function::Builtin(Arc::from("hex"), Arc::new(env_hex)))));
 static ENV_RGB: LazyLock<V> = LazyLock::new(|| V::Func(Arc::new(formulas::Function::Builtin(Arc::from("rgb"), Arc::new(env_rgb)))));

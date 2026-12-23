@@ -4,7 +4,7 @@
 
 use crate::err::{Result, SyntaxError, ensure};
 use crate::syntax::*;
-use formulas::EvalValue as V;
+use formulas::Value as V;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use unicode_segmentation::UnicodeSegmentation;
@@ -143,7 +143,7 @@ impl Tree {
                         [] => break,
                         [child] => i = *child,
                         children => {
-                            values.push(V::Array(
+                            values.push(V::List(
                                 children
                                     .iter()
                                     .map(|&c| segment(tree, seq, c))
@@ -154,11 +154,11 @@ impl Tree {
                         }
                     }
                 }
-                V::Array(values.into())
+                V::List(values.into())
             }
             return segment(self, seq, 0);
         }
-        V::Array(out.into())
+        V::List(out.into())
     }
 }
 

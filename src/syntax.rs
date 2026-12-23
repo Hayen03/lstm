@@ -3,7 +3,7 @@
 //! appear inside an argument without splitting the surrounding symbol.
 
 use crate::err::{Result, ResultContext, SyntaxError, ensure};
-use formulas::{EvalKey, EvalValue as V, Expr, parse_next};
+use formulas::{Key as EvalKey, Value as V, Expr, parse_next};
 use indexmap::IndexMap;
 use std::sync::Arc;
 use unicode_normalization::UnicodeNormalization;
@@ -44,9 +44,9 @@ pub struct Token {
 impl Token {
     /// Exposes a token to formulas as `{symbol: ..., args: ...}`.
     pub fn value(&self) -> V {
-        V::Object(Arc::new(IndexMap::from([
+        V::Dict(Arc::new(IndexMap::from([
             (EvalKey("symbol".into()), V::String(self.ch.to_string().into())),
-            (EvalKey("args".into()), V::Object(
+            (EvalKey("args".into()), V::Dict(
                 Arc::new(self.args
                     .clone()
                     .into_iter()
@@ -65,7 +65,7 @@ impl TryFrom<V> for Token {
                 ch: token_symbol(&s)?,
                 args: IndexMap::new(),
             }),
-            V::Object(data) => {
+            V::Dict(data) => {
                 let ch = match data.get(&EvalKey("symbol".into())) {
                     Some(V::String(s)) => token_symbol(s).context("token field symbol")?,
                     Some(other) => {
@@ -79,7 +79,7 @@ impl TryFrom<V> for Token {
                     }
                 };
                 let args = match data.get(&EvalKey("args".into())) {
-                    Some(V::Object(map)) => map.as_ref().clone(),
+                    Some(V::Dict(map)) => map.as_ref().clone(),
                     Some(other) => {
                         return Err(crate::Error::InvalidToken(format!(
                             "Expected an object for 'args', got {}",
@@ -290,7 +290,7 @@ pub fn single(s: &str) -> Result<Template> {
 
 #[cfg(test)]
 mod tests {
-    use formulas::EvalKey;
+    use formulas::Key as EvalKey;
 
 use super::*;
 
@@ -313,11 +313,11 @@ use super::*;
     fn token_values_share_symbol_validation_and_preserve_arguments() -> Result<()> {
         for source in ["e\u{301}", "👩‍🔬", "F", "[", "]"] {
             let literal = Token::try_from(V::String(source.into()))?;
-            let object = V::Object(Arc::new(IndexMap::from([
+            let object = V::Dict(Arc::new(IndexMap::from([
                 (EvalKey("symbol".into()), V::String(source.into())),
                 (
                     EvalKey("args".into()),
-                    V::Object(Arc::new(IndexMap::from([(EvalKey("x".into()), V::Int(7))]))),
+                    V::Dict(Arc::new(IndexMap::from([(EvalKey("x".into()), V::Int(7))]))),
                 ),
             ])));
             let token = Token::try_from(object)?;
@@ -328,7 +328,7 @@ use super::*;
         for source in ["", "AB", "+", "$", "{", "}", ":", ",", "\"", "'"] {
             for value in [
                 V::String(source.into()),
-                V::Object(Arc::new(IndexMap::from([(
+                V::Dict(Arc::new(IndexMap::from([(
                     EvalKey("symbol".into()),
                     V::String(source.into()),
                 )]))),
@@ -337,7 +337,7 @@ use super::*;
             }
         }
         assert!(Token::try_from(V::Int(3)).is_err());
-        assert!(Token::try_from(V::Object(Arc::new(IndexMap::new()))).is_err());
+        assert!(Token::try_from(V::Dict(Arc::new(IndexMap::new()))).is_err());
         Ok(())
     }
 

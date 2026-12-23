@@ -334,7 +334,7 @@ macro_rules! ensure {
     }};
 }
 pub(crate) use ensure;
-use formulas::EvalValue;
+use formulas::Value as EvalValue;
 
 #[cfg(test)]
 mod tests {

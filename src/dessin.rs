@@ -3,7 +3,7 @@
 
 use crate::err::{Error, Result};
 use crate::syntax::Token;
-use formulas::EvalValue;
+use formulas::Value as EvalValue;
 use tiny_skia::{Color, FillRule, LineCap, Paint, PathBuilder, Pixmap, Stroke, Transform};
 
 type Point = (f64, f64);

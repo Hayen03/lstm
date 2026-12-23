@@ -9,7 +9,7 @@ use crate::{
     runtime::Runtime,
     syntax::*,
 };
-use formulas::{Env, EvalValue as V, Expr, FormulaEngine};
+use formulas::{Env, Value as V, Expr, Engine};
 use indexmap::IndexMap;
 use serde::Deserialize;
 use serde_json::Value;
@@ -68,7 +68,7 @@ fn seed(s: &str) -> u64 {
     })
 }
 
-fn evaluate(value: Value, engine: &mut FormulaEngine, field: &str) -> Result<V> {
+fn evaluate(value: Value, engine: &mut Engine, field: &str) -> Result<V> {
     engine
         .evaluate(&formula(value), &Env::new())
         .map_err(Error::from)
@@ -78,7 +78,7 @@ fn evaluate(value: Value, engine: &mut FormulaEngine, field: &str) -> Result<V> 
 fn text_setting(
     value: Option<Value>,
     native: bool,
-    engine: &mut FormulaEngine,
+    engine: &mut Engine,
     field: &str,
 ) -> Result<String> {
     let Some(value) = value else {
@@ -104,7 +104,7 @@ fn text_setting(
 fn integer_setting(
     value: Value,
     native: bool,
-    engine: &mut FormulaEngine,
+    engine: &mut Engine,
     field: &str,
 ) -> Result<i64> {
     if !native {
@@ -138,7 +138,7 @@ pub(super) fn build(
         Some(seed(value))
     } else if let Some(value) = s.seed {
         if s.native {
-            let mut bootstrap = FormulaEngine::new(None);
+            let mut bootstrap = Engine::new(None);
             if let Some(limit) = freclim {
                 bootstrap = bootstrap.with_max_rec(limit);
             }
@@ -175,7 +175,7 @@ pub(super) fn build(
         runtime.target(n);
     }
     let mut env = runtime.environment();
-    let mut engine = FormulaEngine::new(seed_arg).with_globals(env.clone());
+    let mut engine = Engine::new(seed_arg).with_globals(env.clone());
     if let Some(freclim) = freclim {
         engine = engine.with_max_rec(freclim);
     }
@@ -225,7 +225,7 @@ pub(super) fn build(
         let evaluated = evaluate(value, &mut engine, field)?;
         if s.native {
             let valid = match &evaluated {
-                formulas::EvalValue::Int(n) => match field {
+                V::Int(n) => match field {
                     "width" | "height" => *n > 0 && *n <= u32::MAX as i64,
                     "bg" => (0..=0xFFFFFF).contains(n),
                     _ => *n >= 0 && *n <= u32::MAX as i64,
@@ -316,7 +316,7 @@ fn parse_rules(
     source: Vec<RuleDefinition>,
     phase: &str,
     native: bool,
-    engine: &mut FormulaEngine,
+    engine: &mut Engine,
 ) -> Result<Vec<Rule>> {
     source
         .into_iter()

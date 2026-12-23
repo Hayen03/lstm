@@ -12,7 +12,7 @@ use crate::{
     model::Model,
     syntax,
 };
-use formulas::{EvalValue as V, Expr};
+use formulas::{Value as V, Expr};
 use indexmap::IndexMap;
 use serde_json::Value;
 use std::collections::HashSet;
@@ -929,8 +929,8 @@ mod tests {
         ]
         .map(|s| V::String(s.into()))
         .to_vec();
-        assert_eq!(all[0][0].args["calls"], V::Array(expected.into()));
-        assert_eq!(all[1][0].args["calls"], V::Array(vec![].into()));
+        assert_eq!(all[0][0].args["calls"], V::List(expected.into()));
+        assert_eq!(all[1][0].args["calls"], V::List(vec![].into()));
         assert!(load(r#"growth: {"name"+"suffix": A => B};"#).is_err());
         Ok(())
     }
@@ -1012,7 +1012,7 @@ mod tests {
         let expected = ["first", "second", "first", "second"]
             .map(|s| V::String(s.into()))
             .to_vec();
-        assert_eq!(all[2][0].args["calls"], V::Array(expected.into()));
+        assert_eq!(all[2][0].args["calls"], V::List(expected.into()));
         let model = load("axiom:A; growth:{A weight local locals {local:1} => B};")?;
         let error = frames(model, 1).unwrap_err();
         assert!(format!("{error:#}").contains("weight local"));
@@ -1043,9 +1043,9 @@ mod tests {
             assert_eq!(
                 model.engine.evaluate("marked()", &formulas::Env::new())?,
                 if generation == 0 {
-                    V::Array(vec![].into())
+                    V::List(vec![].into())
                 } else {
-                    V::Array(
+                    V::List(
                         vec![
                             V::String("weight".into()),
                             V::String("weight".into()),
