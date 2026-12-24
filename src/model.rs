@@ -628,7 +628,7 @@ fn eval_splice(
             json!({
                 "formula":expr.to_string(), "value":display(&value),
                 "successor_index":successor,
-                "token_count":match &value { V::List { list: a, .. } => a.len(), _ => 1 },
+                "token_count":match &value { V::List(a) => a.len(), _ => 1 },
             })
         })?;
         let convert = |element, value| {
@@ -641,7 +641,7 @@ fn eval_splice(
                 .with_context(|| format!("splice element {element}"))
         };
         match value {
-            V::List { list: values, .. } => values
+            V::List(values) => values
                 .iter()
                 .cloned()
                 .enumerate()
@@ -792,14 +792,14 @@ fn draw(
                             tr.event("drawing", "instruction", || {
                                 json!({
                                     "instruction": token.ch,
-                                    "arguments": display(&V::dict(Arc::new(
+                                    "arguments": display(&V::dict(
                                         token
                                             .args
                                             .clone()
                                             .into_iter()
                                             .map(|(k, v)| (EvalKey(k.into()), v))
                                             .collect()
-                                    )))
+                                    ))
                                 })
                             })?;
                             d.apply(&token).with_context(|| {

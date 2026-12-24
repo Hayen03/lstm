@@ -149,7 +149,7 @@ impl Runtime {
                 s.current.push(args[0].clone());
                 V::Null
             }
-            "marked" => V::list(s.previous.clone()),
+            "marked" => V::list(s.previous.clone().into()),
             "pos" => V::list(vec![V::Float(s.pos.0), V::Float(s.pos.1)].into()),
             "heading" => V::Float(s.heading),
             "gen" => V::Int(s.generation),
@@ -254,7 +254,7 @@ fn env_rgb(arguments: &[V], _formulas: &mut FormulaEngine, _env: &Env) -> Result
     let r = ((i >> 16) & 0xFF) as f64 / 255.0;
     let g = ((i >> 8) & 0xFF) as f64 / 255.0;
     let b = (i & 0xFF) as f64 / 255.0;
-    Ok(V::list(Arc::from(vec![V::Float(r), V::Float(g), V::Float(b)])))
+    Ok(V::list(vec![V::Float(r), V::Float(g), V::Float(b)].into()))
 }
 static ENV_HEX: LazyLock<V> = LazyLock::new(|| {
     let (_name, func) = V::func("hex", env_hex);

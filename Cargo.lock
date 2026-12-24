@@ -288,7 +288,7 @@ checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 [[package]]
 name = "formulas"
 version = "2.0.0"
-source = "git+https://github.com/Hayen03/formulas.git#d29516d63ac3a27741e2986f7779f6f1ad9f3328"
+source = "git+https://github.com/Hayen03/formulas.git#7a5cb32487afe804a878e89bbb069c7b63da2c86"
 dependencies = [
  "indexmap",
  "rand",

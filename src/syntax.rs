@@ -44,17 +44,16 @@ pub struct Token {
 impl Token {
     /// Exposes a token to formulas as `{symbol: ..., args: ...}`.
     pub fn value(&self) -> V {
-        V::dict(Arc::new(IndexMap::from([
+        V::dict(IndexMap::from([
             (EvalKey("symbol".into()), V::String(self.ch.to_string().into())),
             (EvalKey("args".into()), V::dict(
-                Arc::new(self.args
+                self.args
                     .clone()
                     .into_iter()
                     .map(|(k, v)| (EvalKey(k.into()), v))
                     .collect()
-                )
             )),
-        ])))
+        ]).into())
     }
 }
 impl TryFrom<V> for Token {
@@ -65,7 +64,7 @@ impl TryFrom<V> for Token {
                 ch: token_symbol(&s)?,
                 args: IndexMap::new(),
             }),
-            V::Dict {dict: data, .. } => {
+            V::Dict(data) => {
                 let ch = match data.get(&EvalKey("symbol".into())) {
                     Some(V::String(s)) => token_symbol(s).context("token field symbol")?,
                     Some(other) => {
@@ -79,7 +78,7 @@ impl TryFrom<V> for Token {
                     }
                 };
                 let args = match data.get(&EvalKey("args".into())) {
-                    Some(V::Dict {dict: map, .. }) => map.as_ref().clone(),
+                    Some(V::Dict(map)) => map.as_ref().clone(),
                     Some(other) => {
                         return Err(crate::Error::InvalidToken(format!(
                             "Expected an object for 'args', got {}",
@@ -313,13 +312,13 @@ use super::*;
     fn token_values_share_symbol_validation_and_preserve_arguments() -> Result<()> {
         for source in ["e\u{301}", "👩‍🔬", "F", "[", "]"] {
             let literal = Token::try_from(V::String(source.into()))?;
-            let object = V::dict(Arc::new(IndexMap::from([
+            let object = V::dict(IndexMap::from([
                 (EvalKey("symbol".into()), V::String(source.into())),
                 (
                     EvalKey("args".into()),
-                    V::dict(Arc::new(IndexMap::from([(EvalKey("x".into()), V::Int(7))]))),
+                    V::dict(IndexMap::from([(EvalKey("x".into()), V::Int(7))]).into()),
                 ),
-            ])));
+            ]).into());
             let token = Token::try_from(object)?;
             assert_eq!(literal.ch, token.ch);
             assert_eq!(token.ch.as_ref(), source.nfc().collect::<String>());
@@ -328,16 +327,16 @@ use super::*;
         for source in ["", "AB", "+", "$", "{", "}", ":", ",", "\"", "'"] {
             for value in [
                 V::String(source.into()),
-                V::dict(Arc::new(IndexMap::from([(
+                V::dict(IndexMap::from([(
                     EvalKey("symbol".into()),
                     V::String(source.into()),
-                )]))),
+                )]).into()),
             ] {
                 assert!(Token::try_from(value).is_err(), "{source:?}");
             }
         }
         assert!(Token::try_from(V::Int(3)).is_err());
-        assert!(Token::try_from(V::dict(Arc::new(IndexMap::new()))).is_err());
+        assert!(Token::try_from(V::dict(IndexMap::new().into())).is_err());
         Ok(())
     }
 
