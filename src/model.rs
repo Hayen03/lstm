@@ -144,8 +144,24 @@ fn trace_queries(runtime: &Runtime, tr: &mut Trace, phase: &str) -> Result<()> {
     }
     Ok(())
 }
+/// Converts a formula value to structured JSON for traces.
 fn display(v: &V) -> Value {
-    v.display_raw().into()
+    match v {
+        V::Null => Value::Null,
+        V::Bool(x) => json!(x),
+        V::Int(x) => json!(x),
+        V::Float(x) => json!(x),
+        V::String(x) => json!(x.as_ref()),
+        V::Char(x) => json!(x.to_string()),
+        V::List(xs) => Value::Array(xs.iter().map(display).collect()),
+        V::Dict(xs) => Value::Object(
+            xs.iter()
+                .map(|(k, v)| (k.0.display(), display(v)))
+                .collect(),
+        ),
+        // Functions, types, objects and future variants have no JSON shape.
+        _ => json!(v.display()),
+    }
 }
 fn boolean(v: V) -> Result<bool> {
     if let V::Bool(b) = v {
