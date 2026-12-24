@@ -143,7 +143,7 @@ impl Tree {
                         [] => break,
                         [child] => i = *child,
                         children => {
-                            values.push(V::List(
+                            values.push(V::list(
                                 children
                                     .iter()
                                     .map(|&c| segment(tree, seq, c))
@@ -154,11 +154,11 @@ impl Tree {
                         }
                     }
                 }
-                V::List(values.into())
+                V::list(values.into())
             }
             return segment(self, seq, 0);
         }
-        V::List(out.into())
+        V::list(out.into())
     }
 }
 

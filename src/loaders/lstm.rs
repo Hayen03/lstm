@@ -929,8 +929,8 @@ mod tests {
         ]
         .map(|s| V::String(s.into()))
         .to_vec();
-        assert_eq!(all[0][0].args["calls"], V::List(expected.into()));
-        assert_eq!(all[1][0].args["calls"], V::List(vec![].into()));
+        assert_eq!(all[0][0].args["calls"], V::List { list: expected.into(), unresolved: false });
+        assert_eq!(all[1][0].args["calls"], V::List { list: vec![].into(), unresolved: false });
         assert!(load(r#"growth: {"name"+"suffix": A => B};"#).is_err());
         Ok(())
     }
@@ -1012,7 +1012,7 @@ mod tests {
         let expected = ["first", "second", "first", "second"]
             .map(|s| V::String(s.into()))
             .to_vec();
-        assert_eq!(all[2][0].args["calls"], V::List(expected.into()));
+        assert_eq!(all[2][0].args["calls"], V::List { list: expected.into(), unresolved: false });
         let model = load("axiom:A; growth:{A weight local locals {local:1} => B};")?;
         let error = frames(model, 1).unwrap_err();
         assert!(format!("{error:#}").contains("weight local"));
@@ -1043,9 +1043,9 @@ mod tests {
             assert_eq!(
                 model.engine.evaluate("marked()", &formulas::Env::new())?,
                 if generation == 0 {
-                    V::List(vec![].into())
+                    V::list(vec![].into())
                 } else {
-                    V::List(
+                    V::list(
                         vec![
                             V::String("weight".into()),
                             V::String("weight".into()),

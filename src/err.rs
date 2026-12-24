@@ -342,10 +342,10 @@ mod tests {
 
     #[test]
     fn context_preserves_typed_formula_and_io_sources() {
-        let formula = formulas::Error::UnknownVariable {
+        let formula = formulas::Error::Lookup(formulas::LookupError::UnknownVariable {
             name: "missing".into(),
             available: "".into(),
-        }
+        })
         .context("evaluating expression");
         let error = Error::from(formula)
             .context("global length")
@@ -354,7 +354,7 @@ mod tests {
             panic!("formula error was erased")
         };
         assert!(
-            matches!(source.without_context(), formulas::Error::UnknownVariable { name, .. } if name.as_ref().cmp("missing") == std::cmp::Ordering::Equal)
+            matches!(source.without_context(), formulas::Error::Lookup(formulas::LookupError::UnknownVariable { name, .. }) if name.as_ref().cmp("missing") == std::cmp::Ordering::Equal)
         );
         assert!(
             error

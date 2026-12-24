@@ -145,27 +145,7 @@ fn trace_queries(runtime: &Runtime, tr: &mut Trace, phase: &str) -> Result<()> {
     Ok(())
 }
 fn display(v: &V) -> Value {
-    match v {
-        V::Null => Value::Null,
-        V::Bool(x) => json!(x),
-        V::Int(x) => json!(x),
-        V::Float(x) => json!(x),
-        V::String(x) => json!(x.as_ref()),
-        V::List(xs) => Value::Array(xs.iter().map(display).collect()),
-        V::Dict(xs) => Value::Object(
-            xs.iter()
-                .map(|(k, v)| {
-                    let key = match &k.0 {
-                        V::String(name) => name.to_string(),
-                        _ => k.to_string(),
-                    };
-                    (key, display(v))
-                })
-                .collect(),
-        ),
-        V::Func(f) => json!(f.to_string()),
-        V::Type(t) => json!(t.to_string()),
-    }
+    v.display_raw().into()
 }
 fn boolean(v: V) -> Result<bool> {
     if let V::Bool(b) = v {
@@ -186,7 +166,8 @@ fn constraints(
     tr: &mut Trace,
     phase: &str,
 ) -> Result<bool> {
-    let env = Env::from_index_map(&t.args)?;
+    let env = Env::from_index_map(&t.args)
+        .map_err(formulas::Error::from)?;
     for (k, expr) in &pattern.args {
         let Some(actual) = t.args.get(k) else {
             tr.event(
@@ -314,7 +295,8 @@ fn select(
     tr: &mut Trace,
     phase: &str,
 ) -> Result<Option<usize>> {
-    let env = Env::from_index_map(&token.args)?;
+    let env = Env::from_index_map(&token.args)
+        .map_err(formulas::Error::from)?;
     let mut candidates = Vec::new();
     for (index, rule) in rules.iter().enumerate() {
         if rule.core.ch != token.ch {
@@ -423,7 +405,8 @@ fn bindings(
     tr: &mut Trace,
     phase: &str,
 ) -> Result<Env<'static>> {
-    let mut env = Env::from_index_map(&token.args)?;
+    let mut env = Env::from_index_map(&token.args)
+        .map_err(formulas::Error::from)?;
     for (name, expr) in &rule.locals {
         let value = argument_value(expr, engine, &env)
             .with_context(|| format!("{}, local {name}", tr.location(phase)))?;
@@ -436,7 +419,8 @@ fn bindings(
             "local_evaluated",
             || json!({"local":name.as_ref(),"formula":expr.to_string(),"value":display(&value)}),
         )?;
-        env.insert(name.clone(), value)?;
+        env.insert(name.clone(), value)
+            .map_err(formulas::Error::from)?;
     }
     Ok(env)
 }
@@ -644,7 +628,7 @@ fn eval_splice(
             json!({
                 "formula":expr.to_string(), "value":display(&value),
                 "successor_index":successor,
-                "token_count":match &value { V::List(a) => a.len(), _ => 1 },
+                "token_count":match &value { V::List { list: a, .. } => a.len(), _ => 1 },
             })
         })?;
         let convert = |element, value| {
@@ -657,7 +641,7 @@ fn eval_splice(
                 .with_context(|| format!("splice element {element}"))
         };
         match value {
-            V::List(values) => values
+            V::List { list: values, .. } => values
                 .iter()
                 .cloned()
                 .enumerate()
@@ -808,7 +792,7 @@ fn draw(
                             tr.event("drawing", "instruction", || {
                                 json!({
                                     "instruction": token.ch,
-                                    "arguments": display(&V::Dict(Arc::new(
+                                    "arguments": display(&V::dict(Arc::new(
                                         token
                                             .args
                                             .clone()
